@@ -1,3 +1,4 @@
+from evidence import enrich, tags
 import asyncio, time, os, logging, base64, hmac, shutil, statistics
 from pathlib import Path
 from aiohttp import web, ClientSession, ClientTimeout
@@ -27,6 +28,9 @@ def scan(feeds, db, now):
             feeds.secondary.get(s),
         )
         r["minutes"] = len(histories[s])
+        r["spark"] = [x[4] for x in histories[s][-31:]]
+        if r["book"] and b:
+            r["depth"] = {k: b[k][:10] for k in ("asks", "bids")}
         if not f:
             r["blocks"][
                 0
@@ -49,6 +53,9 @@ def scan(feeds, db, now):
             if now - feeds.gecko.get(s, {}).get("at", 0) < 1800
             else None
         )
+        if not f:
+            r["history"] = db.gap_info(s, end)
+        enrich(r, fs, feeds.perps, now)
         rows.append(r)
     return sorted(rows, key=rank)
 
@@ -126,6 +133,8 @@ def application(directory, password, offline=False):
                         feeds.context,
                         feeds.news,
                         feeds.aggregate,
+                        feeds.futures,
+                        feeds.liquidations,
                     ]
                 )
             ]
@@ -162,6 +171,11 @@ def application(directory, password, offline=False):
 
     app.middlewares.append(secure)
 
+    from feeds import parse_rest
+
+    chart_cache = {}
+    chart_lock = asyncio.Lock()
+
     async def api(req):
         now = time.time()
         feeds = state["feeds"]
@@ -187,6 +201,36 @@ def application(directory, password, offline=False):
             s = req.query.get("s")
             if s not in feeds.order:
                 raise web.HTTPNotFound()
+            iv = req.query.get("interval", "1")
+            if iv not in ("1", "5", "15", "30", "60", "240", "1440"):
+                raise web.HTTPBadRequest()
+            if iv != "1":
+                if offline or s not in feeds.pairs:
+                    raise web.HTTPServiceUnavailable()
+                minutes = int(iv)
+                bucket = int((now - 5) // (minutes * 60))
+                async with chart_lock:
+                    cached = chart_cache.get((s, iv))
+                    if cached and cached[0] == bucket:
+                        return reply(cached[1])
+                    try:
+                        data = await feeds.rest(
+                            "OHLC", pair=feeds.pairs[s]["altname"], interval=minutes
+                        )
+                        rows = [
+                            b
+                            for b in parse_rest(data)
+                            if b[0] % (minutes * 60) == 0
+                            and b[0] < bucket * minutes * 60
+                        ]
+                        if not rows:
+                            raise ValueError()
+                    except Exception:
+                        raise web.HTTPBadGateway(text="History unavailable")
+                    if len(chart_cache) >= 24:
+                        chart_cache.pop(next(iter(chart_cache)))
+                    chart_cache[s, iv] = bucket, rows
+                    return reply(rows)
             return reply(
                 [
                     tuple(x)
@@ -220,8 +264,14 @@ def application(directory, password, offline=False):
         if key == "journal":
             return reply(
                 dict(
-                    pulses=db.pulses(now - 86400, now),
-                    news=db.headlines(),
+                    pulses=db.outcomes(now),
+                    liquidations=list(
+                        {
+                            x["id"]: x for x in feeds.liq if 0 <= now - x["at"] <= 3600
+                        }.values()
+                    )[-100:],
+                    build="Atlas 4.0 · Studio",
+                    news=[dict(n, tags=tags(n)) for n in db.headlines()],
                     trades=db.trades(),
                     audits=db.audit(),
                     runs=[
@@ -272,6 +322,7 @@ def application(directory, password, offline=False):
                 now=now,
                 asof=state["at"],
                 connected=fresh,
+                position=next(iter(db.trades(1)), None),
                 system=feeds.system,
                 rows=rows,
                 settings=dict(
@@ -293,12 +344,24 @@ def application(directory, password, offline=False):
         return web.json_response({"scanner": ready}, status=200 if ready else 503)
 
     async def static(req):
+        name = req.match_info.get("file") or "index.html"
+        allowed = {
+            "style.css",
+            "icons.js",
+            "ui.js",
+            "charts.js",
+            "inter.woff2",
+            "index.html",
+        }
+        if name not in allowed:
+            raise web.HTTPNotFound()
         return web.FileResponse(
-            ROOT / "static" / (req.match_info.get("file") or "index.html")
+            ROOT / "static" / name,
+            headers={"Content-Type": "font/woff2"} if name == "inter.woff2" else {},
         )
 
     app.router.add_get("/", static)
-    app.router.add_get("/{file:style.css|ui.js}", static)
+    app.router.add_get("/{file:style.css|ui.js|inter.woff2|icons.js|charts.js}", static)
     app.router.add_get("/healthz", health)
     app.router.add_get("/api/{key}", api)
     return app

@@ -1,3 +1,4 @@
+from evidence import IDS, markets, contracts
 import aiohttp, asyncio, os, time, json, zlib, math, logging, xml.etree.ElementTree as ET
 from datetime import datetime
 from email.utils import parsedate_to_datetime
@@ -89,6 +90,8 @@ def articles(xml, source, now):
 SOURCES = {
     "Federal Reserve": "https://www.federalreserve.gov/feeds/press_all.xml",
     "BLS": "https://www.bls.gov/feed/bls_latest.rss",
+    "BLS CPI": "https://www.bls.gov/feed/cpi.rss",
+    "BLS jobs": "https://www.bls.gov/feed/empsit.rss",
     "SEC": "https://www.sec.gov/news/pressreleases.rss",
     "Kraken status": "https://status.kraken.com/history.rss",
     "CoinDesk": "https://www.coindesk.com/arc/outboundfeeds/rss/?outputType=xml",
@@ -115,6 +118,8 @@ class Feeds:
         self.health = {}
         self.secondary = {}
         self.gecko = {}
+        self.perps = {}
+        self.liq = deque(maxlen=5000)
         self.online = False
         self.system = "unknown"
         self.ws_seen = 0
@@ -126,9 +131,18 @@ class Feeds:
         self.ready = asyncio.Event()
         self.maintenance = []
 
-    def report(self, key, error=None):
+    def report(self, key, error=None, started=None):
+        prev = self.health.get(key, {})
+        now = time.time()
         self.health[key] = {
-            "at": time.time(),
+            "at": now,
+            "last_ok": now if error is None else prev.get("last_ok"),
+            "failures": prev.get("failures", 0) + 1 if error else 0,
+            "ms": (
+                round(1000 * (time.monotonic() - started))
+                if started is not None
+                else None
+            ),
             "ok": error is None,
             "info": str(error)[:140] if error else "OK",
         }
@@ -204,8 +218,17 @@ class Feeds:
         await self.ready.wait()
         last = {}
         while True:
-            for s in dict.fromkeys(["BTC", "ETH", "ALGO", "TAO", "KAS"] + self.order):
-                if s not in self.pairs or time.time() - last.get(s, 0) < 70:
+            now = time.time()
+            end = int((now - 5) // 60) * 60
+            # Oldest outstanding gap first. Preserve the shared REST rate limiter.
+            pool = list(
+                dict.fromkeys(["BTC", "ETH", "ALGO", "TAO", "KAS"] + self.order)
+            )
+            pool.sort(
+                key=lambda s: (len(self.db.bars(s, end, 61)) >= 61, last.get(s, 0))
+            )
+            for s in pool:
+                if s not in self.pairs or time.time() - last.get(s, 0) < 35:
                     continue
                 end = int((time.time() - 6) // 60) * 60
                 history = self.db.bars(s, end)
@@ -220,9 +243,11 @@ class Feeds:
                     )
                     recent = parse_rest(data)
                     self.db.put(s, recent, "rest")
+                    if not recent:
+                        raise ValueError("Empty OHLC")
                     self.report("History " + s)
                 except Exception as ex:
-                    self.report("History " + s, type(ex).__name__)
+                    self.report("History " + s, failure(ex))
             await asyncio.sleep(6)
 
     async def ticker(self):
@@ -395,6 +420,27 @@ class Feeds:
         await self.ready.wait()
         while True:
             try:
+                try:
+                    products = await self.get(
+                        "https://api.exchange.coinbase.com/products"
+                    )
+                    eligible = {
+                        x["id"]
+                        for x in products
+                        if x.get("status") == "online" and not x.get("trading_disabled")
+                    }
+                    selected = [
+                        s + "-USD" for s in self.order if s + "-USD" in eligible
+                    ]
+                    if not selected:
+                        raise ValueError()
+                    self.report("Coinbase products")
+                except Exception as ex:
+                    self.report("Coinbase products", failure(ex))
+                    selected = [
+                        s + "-USD"
+                        for s in "BTC ETH SOL XRP ADA DOGE LINK ALGO LTC AVAX".split()
+                    ]
                 async with self.http.ws_connect(
                     "wss://ws-feed.exchange.coinbase.com",
                     heartbeat=20,
@@ -403,10 +449,7 @@ class Feeds:
                     await ws.send_json(
                         {
                             "type": "subscribe",
-                            "product_ids": [
-                                s + "-USD"
-                                for s in "BTC ETH SOL XRP ADA DOGE LINK ALGO LTC AVAX".split()
-                            ],
+                            "product_ids": selected,
                             "channels": ["ticker"],
                         }
                     )
@@ -414,6 +457,8 @@ class Feeds:
                         if m.type != aiohttp.WSMsgType.TEXT:
                             break
                         x = m.json()
+                        if x.get("type") == "error":
+                            raise ValueError("Subscription failed")
                         if x.get("type") == "ticker":
                             self.secondary[x["product_id"].split("-")[0]] = (
                                 stamp(x["time"]),
@@ -427,6 +472,7 @@ class Feeds:
     async def news(self):
         while True:
             for name, url in SOURCES.items():
+                started = time.monotonic()
                 try:
                     async with self.http.get(
                         url, timeout=aiohttp.ClientTimeout(total=10)
@@ -439,33 +485,93 @@ class Feeds:
                         if not items:
                             raise ValueError("Empty feed")
                         self.db.news(items)
-                        self.report(name)
+                        self.report(name, started=started)
                 except Exception as ex:
-                    self.report(name, type(ex).__name__)
+                    self.report(name, failure(ex), started)
                 await asyncio.sleep(1)
             await asyncio.sleep(300)
 
     async def aggregate(self):
         key = os.getenv("COINGECKO_DEMO_KEY")
-        if not key:
-            return
         while True:
+            started = time.monotonic()
             try:
                 data = await self.get(
                     "https://api.coingecko.com/api/v3/coins/markets",
                     params={
                         "vs_currency": "usd",
-                        "ids": "bitcoin,ethereum,solana,algorand,bittensor,kaspa,ripple,cardano,dogecoin,chainlink,litecoin,avalanche-2,uniswap,near,aave,stellar,polkadot,bitcoin-cash,monero",
+                        "ids": ",".join(IDS.values()),
+                        "per_page": 100,
                     },
-                    headers={"x-cg-demo-api-key": key},
+                    headers={"x-cg-demo-api-key": key} if key else {},
                 )
-                self.gecko = {
-                    x["symbol"].upper(): dict(
-                        cap=x["market_cap"], volume=x["total_volume"], at=time.time()
-                    )
-                    for x in data
-                }
-                self.report("CoinGecko")
+                m = markets(data, time.time())
+                if not m:
+                    raise ValueError("No fresh matches")
+                self.gecko = m
+                self.report("CoinGecko", started=started)
             except Exception as ex:
-                self.report("CoinGecko", type(ex).__name__)
+                self.report("CoinGecko", failure(ex), started)
             await asyncio.sleep(910)
+
+    async def futures(self):
+        while True:
+            started = time.monotonic()
+            try:
+                d = await self.get(
+                    "https://futures.kraken.com/derivatives/api/v3/tickers"
+                )
+                m = contracts(d, time.time())
+                if not m:
+                    raise ValueError()
+                self.perps = m
+                self.report("Kraken futures", started=started)
+            except Exception as ex:
+                self.report("Kraken futures", failure(ex), started)
+            await asyncio.sleep(45)
+
+    async def liquidations(self):
+        while True:
+            ids = [self.perps[s]["contract"] for s in self.order if s in self.perps]
+            if not ids:
+                await asyncio.sleep(10)
+                continue
+            try:
+                async with self.http.ws_connect(
+                    "wss://futures.kraken.com/ws/v1", heartbeat=20, receive_timeout=50
+                ) as ws:
+                    await ws.send_json(
+                        dict(event="subscribe", feed="trade", product_ids=ids)
+                    )
+                    async for msg in ws:
+                        if msg.type != aiohttp.WSMsgType.TEXT:
+                            break
+                        x = msg.json()
+                        if x.get("event") in ("error", "alert"):
+                            raise ValueError()
+                        if x.get("feed") != "trade":
+                            continue
+                        self.report("Futures trades")
+                        if x.get("type") == "liquidation":
+                            self.liq.append(
+                                dict(
+                                    id=x["uid"],
+                                    contract=x["product_id"],
+                                    side=x["side"],
+                                    at=x["time"] / 1000,
+                                    price=x["price"],
+                                    qty=x["qty"],
+                                )
+                            )
+                self.report("Futures trades", "Disconnected")
+            except Exception as ex:
+                self.report("Futures trades", failure(ex))
+            await asyncio.sleep(30)
+
+
+def failure(ex):
+    return (
+        "HTTP " + str(ex.status)
+        if isinstance(ex, aiohttp.ClientResponseError)
+        else type(ex).__name__
+    )

@@ -45,9 +45,47 @@ class Ledger:
         ).fetchall()
         return contiguous([tuple(b) for b in reversed(rows)], end)
 
+    def gap_info(self, s, end):
+        rows = self.db.execute(
+            "SELECT t,c FROM bars WHERE s=? AND t>=? AND t<? ORDER BY t DESC",
+            (s, end - 180 * 60, end),
+        ).fetchall()
+        have = {x[0] for x in rows if x[0] >= end - 61 * 60}
+        previous = None
+        for i in range(len(rows) - 60):
+            if rows[i][0] - rows[i + 60][0] == 3600:
+                previous = dict(
+                    end=rows[i][0] + 60, r60=change(rows[i][1], rows[i + 60][1])
+                )
+                break
+        return dict(
+            available=len(have),
+            previous=previous,
+            missing=[t for t in range(end - 3660, end, 60) if t not in have],
+        )
+
+    def outcomes(self, now):
+        rows = self.pulses(now - 86400, now)
+        for x in rows:
+            x["moves"] = {}
+            for minutes in (15, 60):
+                end = (x["first"] // 60 + minutes + 1) * 60
+                if end + 5 > now:
+                    continue
+                bars = self.bars(x["symbol"], end, minutes)
+                x["moves"][str(minutes)] = (
+                    change(bars[-1][4], x["plan"]["entry"])
+                    if len(bars) == minutes
+                    else None
+                )
+        return rows
+
     def news(self, items):
         with self.db:
-            self.db.executemany("INSERT OR IGNORE INTO news VALUES(?,?,?,?,?)", items)
+            self.db.executemany(
+                "INSERT INTO news VALUES(?,?,?,?,?) ON CONFLICT(url) DO UPDATE SET title=excluded.title,published=excluded.published,seen=excluded.seen WHERE excluded.published>coalesce(news.published,0)",
+                items,
+            )
 
     def headlines(self):
         return [
@@ -245,6 +283,8 @@ class Ledger:
                 price=f.get("close"),
                 pattern=row["kind"],
                 points=row["points"],
+                assessed=row.get("assessed"),
+                factors=row.get("factors"),
                 blocks=row["blocks"],
                 plan=row["plan"],
                 reasons=row["why"],

@@ -278,6 +278,26 @@ class Server(unittest.IsolatedAsyncioTestCase):
     async def test_health(self):
         self.assertEqual((await self.client.get("/healthz")).status, 200)
 
+    async def test_studio_assets(self):
+        headers = {
+            "Authorization": "Basic " + base64.b64encode(b"admin:secret").decode()
+        }
+        for asset in ("charts.js", "icons.js", "ui.js", "inter.woff2", "style.css"):
+            self.assertEqual((await self.client.get("/" + asset)).status, 401)
+            r = await self.client.get("/" + asset, headers=headers)
+            self.assertEqual(r.status, 200)
+            self.assertGreater(len(await r.read()), 1000)
+
+    async def test_chart_intervals(self):
+        headers = {
+            "Authorization": "Basic " + base64.b64encode(b"admin:secret").decode()
+        }
+        for interval, status in [(1, 200), (2, 400), (15, 503), (1440, 503)]:
+            response = await self.client.get(
+                "/api/chart?s=BTC&interval=" + str(interval), headers=headers
+            )
+            self.assertEqual(response.status, status)
+
     async def test_offline(self):
         r = await self.client.get(
             "/api/live",

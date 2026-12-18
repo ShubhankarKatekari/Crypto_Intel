@@ -3,87 +3,231 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#0a1119" />
-    <title>Atlas · Crypto Intelligence 4.0</title>
+    <meta name="theme-color" content="#0c0d12" />
+    <title>Atlas · Market intelligence</title>
     <link rel="stylesheet" href="/style.css" />
+    <script defer src="/charts.js"></script>
+    <script defer src="/icons.js"></script>
     <script defer src="/ui.js"></script>
   </head>
   <body>
     <header>
-      <div class="wrap line">
-        <div class="logo"><i></i> Atlas <small>4.0</small></div>
-        <div class="line">
-          <span id="status">Connecting</span><span class="chip">Paper mode</span
-          ><button id="refresh" title="Refresh data">↻ Refresh</button>
+      <div class="wrap bar">
+        <div class="logo">
+          <svg viewBox="0 0 38 34" fill="none">
+            <path
+              d="M1 32 17 3Q19 -1 21 3L37 32H29L19 13 9 32Z"
+              fill="#b8a3ff"
+            />
+            <path d="M13 32 19 20 25 32Z" fill="#835aff" /></svg
+          >Atlas<sup>4.0</sup>
+        </div>
+        <nav id="tabs">
+          <button class="selected" data-tab="market">
+            <i data-i="layout-dashboard"></i>Markets</button
+          ><button data-tab="history"><i data-i="clock-3"></i>Reports</button
+          ><button data-tab="research">
+            <i data-i="chart-no-axes-combined"></i>Performance</button
+          ><button data-tab="news"><i data-i="newspaper"></i>News</button
+          ><button data-tab="system"><i data-i="activity"></i>System</button
+          ><button data-tab="learn"><i data-i="book-open"></i>Guide</button>
+        </nav>
+        <div class="actions">
+          <button
+            id="finder"
+            title="Find a market (Ctrl + K)"
+            aria-label="Find a market"
+          >
+            <i data-i="search"></i><kbd>⌘ K</kbd></button
+          ><span class="pill"><i data-i="layers"></i>Paper mode</span>
         </div>
       </div>
     </header>
     <main class="wrap">
-      <nav id="tabs">
-        <button data-tab="market" class="selected">Markets</button
-        ><button data-tab="history">Hourly reports</button
-        ><button data-tab="research">Performance</button
-        ><button data-tab="news">News</button
-        ><button data-tab="system">System</button
-        ><button data-tab="learn">Guide</button>
-      </nav>
       <div id="warning" role="status"></div>
       <section id="market">
-        <div class="line">
+        <div class="line intro">
           <h1>Market overview</h1>
-          <small id="clock"></small>
-        </div>
-        <div id="stats" class="stats"></div>
-        <div class="layout">
-          <article class="detail">
-            <div id="summary"></div>
-            <div class="line toolbar">
-              <span id="hint">Closed minute prices · ET</span>
-              <div class="line" id="period">
-                <button data-n="60">1H</button
-                ><button class="selected" data-n="240">4H</button
-                ><button data-n="720">12H</button>
-              </div>
-            </div>
-            <canvas
-              id="plot"
-              aria-label="Selected asset's price history"
-            ></canvas>
-            <div id="evidence"></div>
-          </article>
-          <article class="list">
-            <div class="line">
-              <h2>Opportunity radar</h2>
-              <small id="count"></small>
-            </div>
-            <div class="line tools">
-              <input
-                placeholder="Search coin"
-                aria-label="Search coin"
-                id="search"
-              /><select id="filter" aria-label="Filter market">
-                <option value="">All signals</option>
-                <option>PAPER BUY NOW</option>
-                <option>WATCH</option>
-                <option>NO SETUP</option>
-                <option>AVOID CHASING</option>
-                <option>DATA GAP</option>
-              </select>
-            </div>
-            <div class="line tablehead">
-              <span>Market</span><button id="sort">15m ↕</button
-              ><span>Signal</span>
-            </div>
-            <div id="markets"></div>
-          </article>
-        </div>
-        <article>
-          <div class="line">
-            <h2>Sector performance</h2>
-            <small>Median change over 1 hour</small>
+          <div class="actions">
+            <button data-tab="system" class="plain">
+              <span id="status">Connecting</span></button
+            ><small id="clock"></small
+            ><button
+              class="icon"
+              title="Refresh data"
+              aria-label="Refresh"
+              id="refresh"
+            >
+              <i data-i="refresh-cw"></i>
+            </button>
           </div>
-          <div id="sectors"></div>
-        </article>
+        </div>
+        <div class="stats" id="stats"></div>
+        <div id="position"></div>
+        <div class="layout">
+          <div class="left">
+            <article class="detail">
+              <div id="summary"></div>
+              <div class="line toolbar">
+                <div id="period" class="actions"></div>
+                <div class="actions">
+                  <div class="seg" id="styles">
+                    <button
+                      data-style="Candle"
+                      title="Candlesticks"
+                      aria-label="Candlesticks"
+                    >
+                      <i data-i="chart-candlestick"></i></button
+                    ><button
+                      class="selected"
+                      data-style="Area"
+                      title="Area chart"
+                      aria-label="Area"
+                    >
+                      <i data-i="chart-area"></i></button
+                    ><button
+                      data-style="Line"
+                      title="Line chart"
+                      aria-label="Line"
+                    >
+                      <i data-i="chart-line"></i>
+                    </button>
+                  </div>
+                  <button id="studies">
+                    <i data-i="sliders-horizontal"></i>Indicators</button
+                  ><button
+                    class="icon"
+                    title="Expand chart"
+                    aria-label="Expand chart"
+                    id="expand"
+                  >
+                    <i data-i="maximize-2"></i>
+                  </button>
+                </div>
+              </div>
+              <div class="chartbox">
+                <div id="plot"></div>
+                <div id="loading" role="status">Loading history…</div>
+                <div id="hint"></div>
+              </div>
+              <div class="line chartfoot">
+                <small id="barinfo"></small>
+                <div class="actions">
+                  <button class="plain" id="compare">+ Compare ETH</button
+                  ><button id="reset" class="plain">
+                    <i data-i="focus"></i>Reset
+                  </button>
+                </div>
+              </div>
+              <div id="metrics" class="metrics"></div>
+            </article>
+            <article class="analysis">
+              <div class="line">
+                <h2><i data-i="sparkles"></i>Decision brief</h2>
+                <button class="plain" data-help="score">
+                  How it works <i data-i="info"></i>
+                </button>
+              </div>
+              <div id="decision"></div>
+              <div class="seg panels">
+                <button class="selected" data-panel="evidence">Evidence</button
+                ><button data-panel="depth">Order book</button
+                ><button data-panel="planner">Exit planner</button
+                ><button data-panel="related">Headlines</button>
+              </div>
+              <div id="evidence"></div>
+              <div hidden id="depth"></div>
+              <div hidden id="planner">
+                <p>
+                  Model a position you already hold. These levels stay on this
+                  device and never place orders.
+                </p>
+                <div class="fields">
+                  <label
+                    >Entry price ($)<input
+                      id="cost"
+                      type="number"
+                      min="0"
+                      step="any" /></label
+                  ><label
+                    >Invested ($)<input
+                      id="size"
+                      type="number"
+                      min="0"
+                      value="100" /></label
+                  ><label
+                    >Net target (%)<input
+                      id="goal"
+                      type="number"
+                      value="3"
+                      step=".1" /></label
+                  ><label
+                    >Max loss (%)<input
+                      id="risk"
+                      type="number"
+                      value="2"
+                      step=".1"
+                  /></label>
+                </div>
+                <button id="useAsk">Use current ask</button>
+                <div id="sim"></div>
+              </div>
+              <div hidden id="related"></div>
+            </article>
+          </div>
+          <div class="right">
+            <article class="list">
+              <div class="line">
+                <h2>Market radar <small id="count"></small></h2>
+                <button
+                  id="pins"
+                  class="icon"
+                  title="Show favorites"
+                  aria-label="Show favorites"
+                >
+                  <i data-i="star"></i>
+                </button>
+              </div>
+              <div class="tools">
+                <label class="search"
+                  ><i data-i="search"></i
+                  ><input
+                    placeholder="Search markets"
+                    aria-label="Search markets"
+                    id="search" /></label
+                ><select id="filter" aria-label="Filter signals">
+                  <option value="">All signals</option>
+                  <option value="PAPER BUY NOW">Paper buy</option>
+                  <option value="WATCH">Watch</option>
+                  <option value="NO SETUP">No setup</option>
+                  <option value="AVOID CHASING">Extended</option>
+                  <option value="DATA GAP">Data gap</option>
+                </select>
+              </div>
+              <div id="subset"></div>
+              <div class="tablehead gridrow">
+                <span>Asset</span><span>Price</span
+                ><button id="sort" class="plain">15m ↕</button
+                ><span>Signal</span>
+              </div>
+              <div id="markets"></div>
+            </article>
+            <article>
+              <div class="line">
+                <h2>Sector map</h2>
+                <small>Median · 1h</small>
+              </div>
+              <div id="sectors"></div>
+            </article>
+            <article>
+              <div class="line">
+                <h2>Hourly cycle</h2>
+                <button class="plain" data-tab="history">Reports →</button>
+              </div>
+              <div id="cycle"></div>
+            </article>
+          </div>
+        </div>
       </section>
       <section hidden id="history">
         <div class="line">
@@ -167,12 +311,19 @@
       </section>
     </main>
     <footer class="wrap line">
-      <small>Atlas 4.0 · Kraken USD spot · No order access</small
+      <small>Atlas 4.0 · Kraken USD spot · Paper simulation only</small
       ><small
-        >Market context supplied by
-        <a href="https://www.coingecko.com/en/api">CoinGecko</a> when
-        enabled</small
+        >Market data by
+        <a href="https://www.coingecko.com/en/api">CoinGecko</a> · Charts by
+        <a href="https://www.tradingview.com/">TradingView</a></small
       >
     </footer>
+    <dialog id="modal">
+      <div class="line">
+        <h2 id="mtitle"></h2>
+        <button id="dismiss" aria-label="Close"><i data-i="x"></i></button>
+      </div>
+      <div id="mbody"></div>
+    </dialog>
   </body>
 </html>

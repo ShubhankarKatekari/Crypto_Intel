@@ -37,10 +37,21 @@ test_stop (test_atlas.Records.test_stop) ... ok
 test_store (test_atlas.Records.test_store) ... ok
 test_target (test_atlas.Records.test_target) ... ok
 test_auth (test_atlas.Server.test_auth) ... ok
+test_chart_intervals (test_atlas.Server.test_chart_intervals) ... ok
 test_health (test_atlas.Server.test_health) ... ok
 test_offline (test_atlas.Server.test_offline) ... ok
+test_studio_assets (test_atlas.Server.test_studio_assets) ... ok
+test_all_weights (test_coverage.Coverage.test_all_weights) ... ok
+test_expired (test_coverage.Coverage.test_expired) ... ok
+test_feed_recovery (test_coverage.Coverage.test_feed_recovery) ... ok
+test_gap_repair (test_coverage.Coverage.test_gap_repair) ... ok
+test_identity (test_coverage.Coverage.test_identity) ... ok
+test_news (test_coverage.Coverage.test_news) ... ok
+test_perp (test_coverage.Coverage.test_perp) ... ok
+test_pulse (test_coverage.Coverage.test_pulse) ... ok
+test_restart_chain (test_coverage.Coverage.test_restart_chain) ... ok
 
 ----------------------------------------------------------------------
-Ran 41 tests in 0.114s
+Ran 52 tests in 0.213s
 
 OK
