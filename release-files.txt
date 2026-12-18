@@ -32,3 +32,6 @@ static/ui.js
 tests/test_atlas.py
 tests/test_coverage.py
 verify.py
+brief.py
+tests/test_brief.py
+WORKFLOW.md

@@ -1,3 +1,4 @@
+from brief import install
 from evidence import enrich, tags
 import asyncio, time, os, logging, base64, hmac, shutil, statistics
 from pathlib import Path
@@ -150,7 +151,11 @@ def application(directory, password, offline=False):
 
     @web.middleware
     async def secure(request, handler):
-        if password and request.path != "/healthz":
+        if (
+            password
+            and request.path != "/healthz"
+            and request.match_info.route.name != "shared_brief"
+        ):
             token = b"Basic " + base64.b64encode(("admin:" + password).encode())
             if not hmac.compare_digest(
                 request.headers.get("Authorization", "").encode(), token
@@ -270,7 +275,7 @@ def application(directory, password, offline=False):
                             x["id"]: x for x in feeds.liq if 0 <= now - x["at"] <= 3600
                         }.values()
                     )[-100:],
-                    build="Atlas 4.0 · Studio",
+                    build="Atlas 4.0 · Studio + Brief",
                     news=[dict(n, tags=tags(n)) for n in db.headlines()],
                     trades=db.trades(),
                     audits=db.audit(),
@@ -360,6 +365,7 @@ def application(directory, password, offline=False):
             headers={"Content-Type": "font/woff2"} if name == "inter.woff2" else {},
         )
 
+    install(app, db, state, password)
     app.router.add_get("/", static)
     app.router.add_get("/{file:style.css|ui.js|inter.woff2|icons.js|charts.js}", static)
     app.router.add_get("/healthz", health)

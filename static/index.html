@@ -299,6 +299,15 @@
       </section>
       <section hidden id="system">
         <h1>System health</h1>
+        <article id="share">
+        <div class="line"><h2>Workflow access</h2><small id="linkState">Checking…</small></div>
+        <p>Anyone with the link can read recent scan summaries, market signals and modeled price levels. It cannot open the dashboard, read saved positions or change anything. Keep it private. Links may appear in access logs and chat history.</p>
+        <div class="actions"><button id="issue" disabled>Create report link</button><button id="revoke" disabled>Revoke</button></div>
+        <div id="shareResult" hidden>
+        <p>Shown once. Copy this address for the reader. Creating another link invalidates the previous one.</p>
+        <div class="actions"><input aria-label="Read-only report address" style="flex:1" readonly id="briefURL"><button id="copyBrief">Copy link</button></div>
+        </div>
+        <p role="status" id="shareStatus"></p></article>
         <article id="health"></article>
         <article>
           <h2>Feed checks</h2>

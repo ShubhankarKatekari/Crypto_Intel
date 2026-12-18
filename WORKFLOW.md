@@ -1,0 +1,9 @@
+# Atlas Studio report access
+
+Keep DASHBOARD_PASSWORD enabled. From the authenticated dashboard choose System → Workflow access → Create report link. Atlas tests the URL with browser credentials omitted. Copy once and share only with the intended reader. This is a bearer link. Anyone with the URL can view the selected signals until it is revoked. Treat chat history, proxies and service logs as places it can be recorded. Never share the dashboard password. Replace report link invalidates the old address. Revoke stops all new reads. Neither option erases saved copies. After a database restore revoke or replace any restored link.
+
+The read-only link carries paper market signals and modeled levels, coverage, summary snapshots and the master cycle. It omits positions, quantities, raw logs, news, credentials and the full ledger. The database only stores a SHA-256 digest of the random 256-bit capability. The link is turned off until explicitly enabled. Deployment alone schedules no external messages. The existing server continues to capture :00, :15, :30, :45 and :55, independent of any reader.
+
+## Reader checks
+
+Use a direct HTTPS GET with no dashboard credentials or redirects. Keep the URL out of search queries. Check for HTTP 200, schema atlas-brief-1 and a recent generated_utc against an independent current clock. Treat errors, cached or expired data, missing slots and partial coverage explicitly. Stage decisions are historical. Never interpret them as current orders. For a full recap check master_status, the five distinct slots and the intended hour, with up to 55 seconds for capture. The first stage can lack a prior hour. Only consider confirmed_master_candidates that are still present in live_setups and not past expires_utc. Do not turn missing data into a no-entry call. A public scanner health check alone is insufficient. Verify the intended scheduled reader separately before relying on external summaries.

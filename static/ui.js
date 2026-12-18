@@ -1822,3 +1822,38 @@ setInterval(() => {
   if (!document.hidden) refresh();
 }, 10000);
 setInterval(expire, 1000);
+
+async function briefAccess(method="GET"){
+ const status=$("shareStatus"), input=$("briefURL")
+ if(method!=="GET"&&!confirm(method==="POST"?"Create a read-only report link? Any previous link stops working.":"Revoke report access immediately?"))return
+ $("issue").disabled=$("revoke").disabled=true
+ $("shareResult").hidden=true; input.value="";status.textContent=""
+ try{
+  const response=await fetch("/api/brief-access",{method,cache:"no-store",headers:{"X-Atlas-Control":"brief"}})
+  if(!response.ok)throw Error()
+  const info=await response.json()
+  $("linkState").textContent=info.enabled?"Enabled":"Off"
+  $("issue").textContent=info.enabled?"Replace report link":"Create report link"
+  $("issue").disabled=false;$("revoke").disabled=!info.enabled
+  if(info.path){
+   const url=new URL(info.path,location.origin)
+   const probe=await fetch(url,{cache:"no-store",credentials:"omit",redirect:"error"})
+   const data=await probe.json()
+   if(!probe.ok||data.schema!=="atlas-brief-1")throw Error()
+   input.value=url.href;$("shareResult").hidden=false
+   status.textContent="Read without dashboard credentials verified. Market data "+data.market_status+" · Hourly cycle "+data.master_status+"."
+  }
+  if(method==="DELETE")status.textContent="Access revoked."
+ }catch{
+  $("linkState").textContent="Unverified"
+  status.textContent="Could not verify access. Check your dashboard login and refresh this page."
+ }
+}
+$("issue").onclick=()=>briefAccess("POST")
+$("revoke").onclick=()=>briefAccess("DELETE")
+$("copyBrief").onclick=async()=>{
+ const link=$("briefURL")
+ try{await navigator.clipboard.writeText(link.value);$("shareStatus").textContent="Copied. Keep this read-only link private."}
+ catch{link.select();$("shareStatus").textContent="Address selected. Copy it with Ctrl+C or your device’s copy command."}
+}
+briefAccess()
