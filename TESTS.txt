@@ -1,0 +1,46 @@
+test_breakout (test_atlas.Decisions.test_breakout) ... ok
+test_broken_history (test_atlas.Decisions.test_broken_history) ... ok
+test_checksum (test_atlas.Decisions.test_checksum) ... ok
+test_divergence (test_atlas.Decisions.test_divergence) ... ok
+test_fall (test_atlas.Decisions.test_fall) ... ok
+test_no_fake_retest (test_atlas.Decisions.test_no_fake_retest) ... ok
+test_overextension (test_atlas.Decisions.test_overextension) ... ok
+test_stale_inputs (test_atlas.Decisions.test_stale_inputs) ... ok
+test_support (test_atlas.Decisions.test_support) ... ok
+test_true_buy (test_atlas.Decisions.test_true_buy) ... ok
+test_bad_bar (test_atlas.Math.test_bad_bar) ... ok
+test_buy (test_atlas.Math.test_buy) ... ok
+test_depth (test_atlas.Math.test_depth) ... ok
+test_gap (test_atlas.Math.test_gap) ... ok
+test_nan (test_atlas.Math.test_nan) ... ok
+test_partial_score (test_atlas.Math.test_partial_score) ... ok
+test_rest_excludes_current (test_atlas.Math.test_rest_excludes_current) ... ok
+test_roundtrip (test_atlas.Math.test_roundtrip) ... ok
+test_sell (test_atlas.Math.test_sell) ... ok
+test_slip (test_atlas.Math.test_slip) ... ok
+test_unavailable_score (test_atlas.Math.test_unavailable_score) ... ok
+test_xml (test_atlas.Math.test_xml) ... ok
+test_separate_after_gap (test_atlas.Pulse.test_separate_after_gap) ... ok
+test_visible_after_expiry (test_atlas.Pulse.test_visible_after_expiry) ... ok
+test_chain (test_atlas.Records.test_chain) ... ok
+test_drawdown (test_atlas.Records.test_drawdown) ... ok
+test_gap_exit (test_atlas.Records.test_gap_exit) ... ok
+test_missing (test_atlas.Records.test_missing) ... ok
+test_news_dedup (test_atlas.Records.test_news_dedup) ... ok
+test_no_duplicate_paper (test_atlas.Records.test_no_duplicate_paper) ... ok
+test_no_live_trades (test_atlas.Records.test_no_live_trades) ... ok
+test_no_reconstruction (test_atlas.Records.test_no_reconstruction) ... ok
+test_replay (test_atlas.Records.test_replay) ... ok
+test_replay_gaps (test_atlas.Records.test_replay_gaps) ... ok
+test_review (test_atlas.Records.test_review) ... ok
+test_stop (test_atlas.Records.test_stop) ... ok
+test_store (test_atlas.Records.test_store) ... ok
+test_target (test_atlas.Records.test_target) ... ok
+test_auth (test_atlas.Server.test_auth) ... ok
+test_health (test_atlas.Server.test_health) ... ok
+test_offline (test_atlas.Server.test_offline) ... ok
+
+----------------------------------------------------------------------
+Ran 41 tests in 0.114s
+
+OK

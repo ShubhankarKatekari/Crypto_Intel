@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#0a1119" />
+    <title>Atlas · Crypto Intelligence 4.0</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script defer src="/ui.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap line">
+        <div class="logo"><i></i> Atlas <small>4.0</small></div>
+        <div class="line">
+          <span id="status">Connecting</span><span class="chip">Paper mode</span
+          ><button id="refresh" title="Refresh data">↻ Refresh</button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <nav id="tabs">
+        <button data-tab="market" class="selected">Markets</button
+        ><button data-tab="history">Hourly reports</button
+        ><button data-tab="research">Performance</button
+        ><button data-tab="news">News</button
+        ><button data-tab="system">System</button
+        ><button data-tab="learn">Guide</button>
+      </nav>
+      <div id="warning" role="status"></div>
+      <section id="market">
+        <div class="line">
+          <h1>Market overview</h1>
+          <small id="clock"></small>
+        </div>
+        <div id="stats" class="stats"></div>
+        <div class="layout">
+          <article class="detail">
+            <div id="summary"></div>
+            <div class="line toolbar">
+              <span id="hint">Closed minute prices · ET</span>
+              <div class="line" id="period">
+                <button data-n="60">1H</button
+                ><button class="selected" data-n="240">4H</button
+                ><button data-n="720">12H</button>
+              </div>
+            </div>
+            <canvas
+              id="plot"
+              aria-label="Selected asset's price history"
+            ></canvas>
+            <div id="evidence"></div>
+          </article>
+          <article class="list">
+            <div class="line">
+              <h2>Opportunity radar</h2>
+              <small id="count"></small>
+            </div>
+            <div class="line tools">
+              <input
+                placeholder="Search coin"
+                aria-label="Search coin"
+                id="search"
+              /><select id="filter" aria-label="Filter market">
+                <option value="">All signals</option>
+                <option>PAPER BUY NOW</option>
+                <option>WATCH</option>
+                <option>NO SETUP</option>
+                <option>AVOID CHASING</option>
+                <option>DATA GAP</option>
+              </select>
+            </div>
+            <div class="line tablehead">
+              <span>Market</span><button id="sort">15m ↕</button
+              ><span>Signal</span>
+            </div>
+            <div id="markets"></div>
+          </article>
+        </div>
+        <article>
+          <div class="line">
+            <h2>Sector performance</h2>
+            <small>Median change over 1 hour</small>
+          </div>
+          <div id="sectors"></div>
+        </article>
+      </section>
+      <section hidden id="history">
+        <div class="line">
+          <h1>Hourly reports</h1>
+          <a hidden id="export" href="/api/report"
+            >Download latest master JSON ↓</a
+          >
+        </div>
+        <p>
+          Each report records what the engine knew at that time. Select a
+          handoff to inspect its inputs and any gaps.
+        </p>
+        <div class="layout">
+          <article id="run"></article>
+          <article id="runs"></article>
+        </div>
+      </section>
+      <section hidden id="research">
+        <h1>Paper performance</h1>
+        <p>
+          One simulated position at a time. Outcomes with observation gaps are
+          excluded from the summary.
+        </p>
+        <div id="performance"></div>
+        <article>
+          <h2>Between reports</h2>
+          <p>
+            Paper candidates detected during the last 24 hours. Each row keeps
+            its first observed price and the last time it still qualified. These
+            records are historical.
+          </p>
+          <div id="pulses"></div>
+        </article>
+        <article>
+          <h2>Simulated positions</h2>
+          <div id="trades"></div>
+        </article>
+        <article>
+          <h2>Decision review</h2>
+          <p>
+            Average market change after each hourly classification. The
+            comparison uses closing prices before fees. Overlapping windows
+            share data.
+          </p>
+          <div id="review"></div>
+        </article>
+        <article>
+          <h2>Missed moves</h2>
+          <p>
+            When a market gains 3% or more over an hour, Atlas looks for an
+            early signal in the first 30 minutes. A detected move may never have
+            offered an executable entry.
+          </p>
+          <div id="audits"></div>
+        </article>
+      </section>
+      <section hidden id="news">
+        <h1>News and events</h1>
+        <p>
+          Source headlines are leads for review. New headlines do not add
+          automatic points to a trade.
+        </p>
+        <input
+          id="newsSearch"
+          aria-label="Search news"
+          placeholder="Filter by publisher or subject"
+        />
+        <div id="headlines"></div>
+      </section>
+      <section hidden id="system">
+        <h1>System health</h1>
+        <article id="health"></article>
+        <article>
+          <h2>Feed checks</h2>
+          <div id="feeds"></div>
+        </article>
+      </section>
+      <section hidden id="learn">
+        <h1>Reading Atlas</h1>
+        <article id="guide"></article>
+      </section>
+    </main>
+    <footer class="wrap line">
+      <small>Atlas 4.0 · Kraken USD spot · No order access</small
+      ><small
+        >Market context supplied by
+        <a href="https://www.coingecko.com/en/api">CoinGecko</a> when
+        enabled</small
+      >
+    </footer>
+  </body>
+</html>

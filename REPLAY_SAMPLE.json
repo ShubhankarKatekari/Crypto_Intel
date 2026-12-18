@@ -1,0 +1,99 @@
+{
+  "utc_start": "2026-12-17T17:35:00+00:00",
+  "utc_end": "2026-12-18T05:36:00+00:00",
+  "assets": [
+    "ADA",
+    "ALGO",
+    "BTC",
+    "DOGE",
+    "ETH",
+    "KAS",
+    "LINK",
+    "SOL",
+    "TAO",
+    "XRP"
+  ],
+  "bars": 7200,
+  "horizon_min": 360,
+  "fee_each": 0.004,
+  "buffer_each": 0.0005,
+  "extra_impact_each": 0.001,
+  "notional": 100.0,
+  "target_net_pct": 3.0,
+  "min_rr": 1.5,
+  "counts": {
+    "windows": 2400,
+    "patterns": 63,
+    "technical_pass": 28
+  },
+  "rejections": {
+    "Waiting for positive 1m and 5m closes": 1833,
+    "No range recovery, breakout or acceleration yet": 2337,
+    "Last minute traded below $250": 967,
+    "Overhead resistance below target": 13,
+    "After-cost reward/risk below 1.50": 2,
+    "Need 1.5\u00d7 volume for acceleration": 11,
+    "Need 1.8\u00d7 volume for breakout": 18
+  },
+  "overall": {
+    "qualified_windows": 14,
+    "nonoverlap": 3,
+    "wins": 0,
+    "win_rate_pct": 0.0,
+    "mean_net_pct": -1.8173944332647258,
+    "net_usd": -5.4522,
+    "max_drawdown_pct": 0.2726091649897057,
+    "profit_factor": 0.0,
+    "exits": {
+      "stop": 3
+    }
+  },
+  "development": {
+    "qualified_windows": 8,
+    "nonoverlap": 2,
+    "wins": 0,
+    "win_rate_pct": 0.0,
+    "mean_net_pct": -1.8544480835843091,
+    "net_usd": -3.7089,
+    "max_drawdown_pct": 0.1854448083584316,
+    "profit_factor": 0.0,
+    "exits": {
+      "stop": 2
+    }
+  },
+  "holdout": {
+    "qualified_windows": 0,
+    "nonoverlap": 0,
+    "wins": 0,
+    "win_rate_pct": null,
+    "mean_net_pct": null,
+    "net_usd": 0,
+    "max_drawdown_pct": null,
+    "profit_factor": null,
+    "exits": {}
+  },
+  "note": "Minute-entry opportunity proxy. Excludes order books, live timing and master ranking. Fixed paper notional, $2000 simulated start. Same-bar stop first. Gaps excluded. No fitted thresholds.",
+  "quarter_hour_proxy": {
+    "qualified_windows": 0,
+    "nonoverlap": 0,
+    "wins": 0,
+    "win_rate_pct": null,
+    "mean_net_pct": null,
+    "net_usd": 0,
+    "max_drawdown_pct": null,
+    "profit_factor": null,
+    "exits": {}
+  },
+  "hourly_proxy": {
+    "qualified_windows": 0,
+    "nonoverlap": 0,
+    "wins": 0,
+    "win_rate_pct": null,
+    "mean_net_pct": null,
+    "net_usd": 0,
+    "max_drawdown_pct": null,
+    "profit_factor": null,
+    "exits": {}
+  },
+  "ml": "Insufficient independent time coverage or class diversity"
+}
